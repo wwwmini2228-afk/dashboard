@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>王米妮工作看板</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F5D2D6;color:#3D2B35}
+/* LOGIN */
+#login{position:fixed;inset:0;background:linear-gradient(135deg,#F5D2D6,#ECB8C0);display:flex;align-items:center;justify-content:center;z-index:999}
+.login-card{background:#fff;border-radius:24px;padding:48px 40px;width:360px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,0.1)}
+.logo-circle{width:56px;height:56px;background:#D6A2AD;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;margin:0 auto 20px}
+.login-card h1{font-size:20px;color:#3D2B35;margin-bottom:6px}
+.login-card p{font-size:12px;color:#9A8398;letter-spacing:2px;margin-bottom:32px}
+.login-card input{width:100%;padding:12px 16px;border:1.5px solid #D6A2AD;border-radius:12px;font-size:15px;color:#3D2B35;outline:none;margin-bottom:16px}
+.login-card button{width:100%;padding:13px;background:#D6A2AD;color:#fff;border:none;border-radius:12px;font-size:15px;cursor:pointer}
+.login-card button:hover{background:#c17a8a}
+.hidden{display:none!important}
+/* APP */
+#app{display:flex;flex-direction:column;height:100vh}
+/* TOPBAR */
+#topbar{height:56px;background:#fff;border-bottom:1px solid #f0e0e5;display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0;box-shadow:0 1px 8px rgba(0,0,0,0.05)}
+.tb-left{display:flex;align-items:center;gap:12px}
+.tb-logo{width:36px;height:36px;background:#D6A2AD;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700}
+.tb-title{font-size:15px;font-weight:600;color:#3D2B35}
+.tb-right{display:flex;align-items:center;gap:12px}
+#tb-time{font-size:13px;color:#9A8398}
+.tb-btn{background:#D6A2AD;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer}
+/* BODY */
+#body-wrap{display:flex;flex:1;overflow:hidden}
+/* NAV */
+#nav{width:220px;background:#9A8398;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.nav-header{padding:20px 16px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,0.15)}
+.nav-logo{width:36px;height:36px;background:#D6A2AD;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0}
+.nav-brand{font-size:13px;font-weight:600;color:#fff}
+.nav-menu{flex:1;padding:12px 10px}
+.nav-group{margin-bottom:4px}
+.nav-item{padding:9px 12px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,0.85);font-size:13px;display:flex;justify-content:space-between;align-items:center;transition:all .15s}
+.nav-item:hover{background:rgba(255,255,255,0.15)}
+.nav-item.active{background:#D6A2AD;color:#fff}
+.nav-subs{display:none;padding:2px 0 2px 10px}
+.nav-sub{padding:7px 12px;border-radius:6px;cursor:pointer;color:rgba(255,255,255,0.7);font-size:12px;transition:all .15s}
+.nav-sub:hover{color:#fff;background:rgba(255,255,255,0.1)}
+.nav-sub.active{color:#fff;background:rgba(214,162,173,0.5)}
+.nav-footer{padding:14px 16px;font-size:11px;color:rgba(255,255,255,0.5);border-top:1px solid rgba(255,255,255,0.1)}
+/* MAIN */
+#main{flex:1;overflow-y:auto;padding:24px;background:#F5D2D6}
+.section{display:none}
+.section.active{display:block}
+/* CARDS */
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);padding:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.ov-label{font-size:12px;color:#9A8398;margin-bottom:8px;font-weight:500}
+.ov-val{font-size:15px;color:#3D2B35;font-weight:600;line-height:1.6}
+.ov-big{font-size:32px;color:#D6A2AD;font-weight:700}
+/* DEPT CARDS */
+.dept{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);margin-bottom:12px;overflow:hidden}
+.dept-hd{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.dept-hd:hover{background:#fdf5f7}
+.dept-name{font-size:15px;font-weight:600;color:#3D2B35}
+.dept-meta{font-size:12px;color:#9A8398;margin-top:2px}
+.dept-arr{color:#D6A2AD;font-size:14px;transition:transform .2s}
+.dept-body{display:none;padding:0 20px 16px;border-top:1px solid #fce8ec}
+.team-row{margin-top:12px}
+.team-name{font-size:13px;font-weight:600;color:#3D2B35;margin-bottom:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:#FDF0F3;border:1px solid #ECB8C0;border-radius:6px;padding:3px 10px;font-size:12px;color:#6b2d3e}
+/* PLACEHOLDER */
+.placeholder{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);padding:60px;text-align:center;color:#D6A2AD;font-size:15px}
+/* HOME */
+.home-wrap{display:grid;grid-template-columns:1fr .54fr;gap:20px}
+.home-greet{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+.greet-h1{font-size:28px;font-weight:700;color:#3D2B35}
+.greet-sub{font-size:14px;color:#9A8398;margin-top:4px}
+.greet-tags{display:flex;gap:8px;margin-top:4px}
+.greet-tag{background:#fff;border-radius:8px;padding:6px 14px;font-size:12px;color:#D6A2AD;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.sec-title{font-size:15px;font-weight:600;color:#3D2B35;margin-bottom:12px}
+.lineup-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px}
+.lineup-card{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);padding:16px}
+.lineup-badge{display:inline-block;background:#FDF0F3;color:#c17a8a;font-size:10px;font-weight:600;padding:2px 8px;border-radius:6px;margin-bottom:8px}
+.lineup-name{font-size:13px;font-weight:600;color:#3D2B35;margin-bottom:10px}
+.lineup-pct{font-size:26px;font-weight:700;color:#D6A2AD;margin-bottom:4px}
+.lineup-due{font-size:11px;color:#9A8398}
+.lineup-bar{height:4px;background:#F5D2D6;border-radius:2px;margin:8px 0}
+.lineup-fill{height:4px;background:#D6A2AD;border-radius:2px}
+.lineup-add{border:2px dashed #ECB8C0;background:transparent;box-shadow:none;display:flex;align-items:center;justify-content:center;color:#D6A2AD;font-size:24px;cursor:pointer}
+.data-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px}
+.data-card{border-radius:16px;padding:20px;color:#fff}
+.data-card.c1{background:#D6A2AD}
+.data-card.c2{background:#ECB8C0}
+.data-card.c3{background:#9A8398}
+.data-label{font-size:12px;opacity:.85;margin-bottom:6px}
+.data-val{font-size:22px;font-weight:700;margin-bottom:4px}
+.data-sub{font-size:12px;opacity:.8}
+.todo-tabs{display:flex;gap:4px;margin-bottom:14px}
+.todo-tab{padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;color:#9A8398;background:transparent;border:none}
+.todo-tab.active{background:#D6A2AD;color:#fff}
+.todo-list{display:flex;flex-direction:column;gap:8px}
+.todo-item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 6px rgba(0,0,0,0.05)}
+.todo-dot{width:8px;height:8px;border-radius:50%;background:#ECB8C0;flex-shrink:0}
+.todo-name{flex:1;font-size:13px;color:#3D2B35}
+.todo-date{font-size:12px;color:#9A8398}
+.ring-card{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);padding:20px;margin-bottom:16px;text-align:center}
+.ring-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;text-align:left}
+.ring-badge{background:#D6A2AD;color:#fff;font-size:11px;padding:2px 8px;border-radius:6px}
+.ring-sub{font-size:12px;color:#9A8398;margin-top:8px}
+.cal-card{background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06);padding:20px}
+.cal-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.cal-btn{background:none;border:none;color:#9A8398;cursor:pointer;font-size:16px;padding:2px 6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-dow{font-size:11px;color:#9A8398;padding:4px 0;font-weight:500}
+.cal-day{font-size:13px;padding:6px 4px;border-radius:50%;cursor:default;position:relative}
+.cal-day.today{background:#D6A2AD;color:#fff;font-weight:600;border-radius:50%}
+.cal-day.other{color:#ccc}
+.cal-dot{width:4px;height:4px;background:#ECB8C0;border-radius:50%;margin:2px auto 0}
+</style>
+</head>
+<body>
+<div id="login">
+<div class="login-card">
+<div class="logo-circle">MINI</div>
+<h1>王米妮工作看板</h1>
+<p>OPERATIONS DASHBOARD</p>
+<input type="password" id="pwd" placeholder="请输入密码" onkeydown="if(event.key==='Enter')login()">
+<button onclick="login()">进入</button>
+</div>
+</div>
+
+<div id="app" class="hidden">
+<div id="topbar">
+<div class="tb-left"><div class="tb-logo">MINI</div><div class="tb-title">总经理助理 · 王米妮工作看板</div></div>
+<div class="tb-right"><span id="tb-time"></span><button class="tb-btn" onclick="window.print()">⬇ 导出PDF</button></div>
+</div>
+<div id="body-wrap">
+<nav id="nav">
+<div class="nav-header"><div class="nav-logo">MINI</div><div class="nav-brand">王米妮工作看板</div></div>
+<div class="nav-menu">
+<div class="nav-group">
+<div class="nav-item" onclick="toggleNav('n1',this)"><span>无极信息</span><span>▾</span></div>
+<div class="nav-subs" id="n1">
+<div class="nav-sub" onclick="showPage('wj-org',this)">组织架构</div>
+<div class="nav-sub" onclick="showPage('wj-prod',this)">产品总览</div>
+<div class="nav-sub" onclick="showPage('wj-week',this)">周度报告</div>
+<div class="nav-sub" onclick="showPage('wj-month',this)">月度报告</div>
+<div class="nav-sub" onclick="showPage('wj-quarter',this)">季度报告</div>
+</div>
+</div>
+<div class="nav-group">
+<div class="nav-item" onclick="toggleNav('n2',this)"><span>吃瓜业务</span><span>▾</span></div>
+<div class="nav-subs" id="n2">
+<div class="nav-sub" onclick="showPage('cg-org',this)">组织架构</div>
+<div class="nav-sub" onclick="showPage('cg-prod',this)">产品总览</div>
+<div class="nav-sub" onclick="showPage('cg-data',this)">数据统计</div>
+<div class="nav-sub" onclick="showPage('cg-rep',this)">报告归档</div>
+<div class="nav-sub" onclick="showPage('cg-new',this)">新站推进</div>
+<div class="nav-sub" onclick="showPage('cg-other',this)">其他</div>
+</div>
+</div>
+<div class="nav-group">
+<div class="nav-item" onclick="toggleNav('n3',this)"><span>罚款记录</span><span>▾</span></div>
+<div class="nav-subs" id="n3">
+<div class="nav-sub" onclick="showPage('fine',this)">罚款明细</div>
+</div>
+</div>
+<div class="nav-group">
+<div class="nav-item" onclick="toggleNav('n4',this)"><span>会议纪要</span><span>▾</span></div>
+<div class="nav-subs" id="n4">
+<div class="nav-sub" onclick="showPage('meet-perf',this)">业绩会议</div>
+<div class="nav-sub" onclick="showPage('meet-week',this)">周五例会</div>
+<div class="nav-sub" onclick="showPage('meet-other',this)">其他</div>
+</div>
+</div>
+<div class="nav-group">
+<div class="nav-item" onclick="toggleNav('n5',this)"><span>任命记录</span><span>▾</span></div>
+<div class="nav-subs" id="n5">
+<div class="nav-sub" onclick="showPage('ap-arc',this)">报告归档</div>
+<div class="nav-sub" onclick="showPage('ap-iss',this)">任命下发</div>
+<div class="nav-sub" onclick="showPage('ap-rec',this)">任命记录</div>
+</div>
+</div>
+<div class="nav-group">
+<div class="nav-item" onclick="toggleNav('n6',this)"><span>个人中心</span><span>▾</span></div>
+<div class="nav-subs" id="n6">
+<div class="nav-sub" onclick="showPage('me-prog',this)">事项推进</div>
+<div class="nav-sub" onclick="showPage('me-eval',this)">管理评估</div>
+<div class="nav-sub" onclick="showPage('me-rep',this)">个人报告</div>
+</div>
+</div>
+</div>
+<div class="nav-footer" id="nav-date"></div>
+</nav>
+<main id="main">
+
+<div class="section active" id="page-home">
+<div class="home-wrap">
+<div>
+<div class="home-greet">
+<div><div class="greet-h1">早上好，王米妮！</div><div class="greet-sub" id="home-date"></div></div>
+<div class="greet-tags"><div class="greet-tag">待处理 (3)</div><div class="greet-tag">本周报告 (2)</div></div>
+</div>
+<div class="sec-title">本周重点</div>
+<div class="lineup-row">
+<div class="lineup-card"><div class="lineup-badge">数据</div><div class="lineup-name">吃瓜业务线数据整理</div><div class="lineup-pct">43%</div><div class="lineup-bar"><div class="lineup-fill" style="width:43%"></div></div><div class="lineup-due">⏱ 04/01截止</div></div>
+<div class="lineup-card"><div class="lineup-badge">归档</div><div class="lineup-name">无极周报归档</div><div class="lineup-pct">67%</div><div class="lineup-bar"><div class="lineup-fill" style="width:67%"></div></div><div class="lineup-due">⏱ 03/31截止</div></div>
+<div class="lineup-card lineup-add">＋</div>
+</div>
+<div class="sec-title">本周核心数据</div>
+<div class="data-row">
+<div class="data-card c1"><div class="data-label">本周总日活</div><div class="data-val">7,985万</div><div class="data-sub">↑ +4.2% 环比上周</div></div>
+<div class="data-card c2"><div class="data-label">本周总营收</div><div class="data-val">1,126万元</div><div class="data-sub">截至2026-03-27</div></div>
+<div class="data-card c3"><div class="data-label">本周总利润</div><div class="data-val">1,113万元</div><div class="data-sub">↑ 盈利状态</div></div>
+</div>
+<div class="sec-title">待办事项</div>
+<div class="card" style="padding:16px">
+<div class="todo-tabs">
+<button class="todo-tab active" onclick="todoSwitch(0,this)">待处理 (3)</button>
+<button class="todo-tab" onclick="todoSwitch(1,this)">进行中 (2)</button>
+<button class="todo-tab" onclick="todoSwitch(2,this)">已完成 (5)</button>
+</div>
+<div class="todo-list" id="todo-0">
+<div class="todo-item"><div class="todo-dot"></div><div class="todo-name">吃瓜业务线-第13周周报填写</div><div class="todo-date">03/31</div></div>
+<div class="todo-item"><div class="todo-dot"></div><div class="todo-name">无极组织架构更新</div><div class="todo-date">04/01</div></div>
+<div class="todo-item"><div class="todo-dot"></div><div class="todo-name">月度业绩会议纪要整理</div><div class="todo-date">04/02</div></div>
+</div>
+<div class="todo-list hidden" id="todo-1">
+<div class="todo-item"><div class="todo-dot" style="background:#9A8398"></div><div class="todo-name">罚款记录表更新</div><div class="todo-date">03/30</div></div>
+<div class="todo-item"><div class="todo-dot" style="background:#9A8398"></div><div class="todo-name">新站推进追踪</div><div class="todo-date">04/05</div></div>
+</div>
+<div class="todo-list hidden" id="todo-2">
+<div class="todo-item"><div class="todo-dot" style="background:#ccc"></div><div class="todo-name">第12周周报整理</div><div class="todo-date">03/24</div></div>
+</div>
+</div>
+</div>
+<div>
+<div class="card" style="margin-bottom:16px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="sec-title" style="margin:0">无极日活趋势</span><span class="ring-badge">+3%</span></div>
+<div style="height:120px"><canvas id="chart-wj"></canvas></div>
+</div>
+<div class="card" style="margin-bottom:16px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span class="sec-title" style="margin:0">吃瓜线日活趋势</span><span class="ring-badge">+4.2%</span></div>
+<div style="height:120px"><canvas id="chart-cg"></canvas></div>
+</div>
+<div class="cal-card" style="max-height:280px">
+<div class="cal-hd"><button class="cal-btn" onclick="calMove(-1)">‹</button><div class="sec-title" style="margin:0;font-size:13px" id="cal-title"></div><button class="cal-btn" onclick="calMove(1)">›</button></div>
+<div class="cal-grid" id="cal-grid" style="font-size:11px"></div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="section" id="page-wj-org">
+<div class="grid3">
+<div class="card"><div class="ov-label">GM</div><div class="ov-val">程实</div></div>
+<div class="card"><div class="ov-label">副GM</div><div class="ov-val">李华（运营/技术）<br>徐朗（商务）</div></div>
+<div class="card"><div class="ov-label">总监</div><div class="ov-val">刘海柱 · 技术总监<br>尚夏 · 运营副总监</div></div>
+</div>
+<div class="grid3">
+<div class="card"><div class="ov-label">主管</div><div class="ov-big">14</div><div class="ov-label">个</div></div>
+<div class="card"><div class="ov-label">组长</div><div class="ov-big">44</div><div class="ov-label">个</div></div>
+<div class="card"><div class="ov-label">总人数</div><div class="ov-big">402</div><div class="ov-label">人</div></div>
+</div>
+
+<div class="dept">
+<div class="dept-hd" onclick="toggleDept(this)">
+<div><div class="dept-name">技术部 · 79人</div><div class="dept-meta">技术总监：刘海柱</div></div><span class="dept-arr">▾</span>
+</div>
+<div class="dept-body">
+<div class="team-row"><div class="team-name">前端 23人 · 主管：砚川 · 副主管：傅奕</div><div class="tags"><span class="tag">1组 7人 卡米</span><span class="tag">2组 8人 程风</span><span class="tag">3组 6人 李雷</span></div></div>
+<div class="team-row"><div class="team-name">后端 22人 · 主管：刘海柱（兼）</div><div class="tags"><span class="tag">2组 6人 杨心</span><span class="tag">3组 7人 张长歌</span><span class="tag">4组 9人 老猫</span></div></div>
+<div class="team-row"><div class="team-name">公共部 20人 · 主管：胡思川 · 副主管：夏桑</div><div class="tags"><span class="tag">测试 7人 李康</span><span class="tag">UI 11人 顾良</span></div></div>
+</div>
+</div>
+
+<div class="dept">
+<div class="dept-hd" onclick="toggleDept(this)">
+<div><div class="dept-name">运营部 · 307人</div><div class="dept-meta">运营总监：李华（兼） · 副总监：尚夏</div></div><span class="dept-arr">▾</span>
+</div>
+<div class="dept-body">
+<div class="team-row"><div class="team-name">特战队1-51吃瓜 28人 · 主管：曾世傲</div><div class="tags"><span class="tag">Web 10人 曾世傲兼</span><span class="tag">APP 10人 李治国</span><span class="tag">资料 7人 陈进南</span></div></div>
+<div class="team-row"><div class="team-name">特战队2-黑料网 23人 · 主管：王天</div><div class="tags"><span class="tag">Web 9人 康杰</span><span class="tag">APP 7人 大洋</span><span class="tag">资料 6人 奈特</span></div></div>
+<div class="team-row"><div class="team-name">特战队3-黑料不打烊 21人 · 主管：言承旭</div><div class="tags"><span class="tag">Web 8人 言承旭兼</span><span class="tag">APP 6人 纪然</span><span class="tag">资料 6人 斗虎</span></div></div>
+<div class="team-row"><div class="team-name">特战队4-每日大赛 21人 · 主管：龙浩辰</div><div class="tags"><span class="tag">Web 7人 赛桥智</span><span class="tag">APP 7人 肖匀哲</span><span class="tag">资料 6人 启明</span></div></div>
+<div class="team-row"><div class="team-name">运营一部 43人 · 主管：苏哲</div><div class="tags"><span class="tag">1组 7人 小熊</span><span class="tag">2组 7人 林笑尘</span><span class="tag">3组 7人 孟浩然</span><span class="tag">4组 7人 陈文</span><span class="tag">5组 9人 阿蚝</span><span class="tag">6组 5人 汪淼</span></div></div>
+<div class="team-row"><div class="team-name">运营二部 36人 · 主管：应乘风</div><div class="tags"><span class="tag">1组 10人 陈言</span><span class="tag">2组 10人 琴酒</span><span class="tag">3组 8人 李伟森</span><span class="tag">4组 7人 蓝花</span></div></div>
+<div class="team-row"><div class="team-name">运营三部 30人 · 主管：张七丰</div><div class="tags"><span class="tag">1组 8人 古明</span><span class="tag">3组 6人 林书伟</span><span class="tag">4组 7人 查玄德</span><span class="tag">5组 8人 张文</span></div></div>
+<div class="team-row"><div class="team-name">运营四部 39人 · 主管：文泰来</div><div class="tags"><span class="tag">1组 9人 冷冽</span><span class="tag">2组 8人 贾维斯</span><span class="tag">3组 6人 李潇</span><span class="tag">4组 9人 常清</span><span class="tag">5组 6人 方晓慧</span></div></div>
+<div class="team-row"><div class="team-name">品宣部 32人 · 主管：卢文</div><div class="tags"><span class="tag">品牌 7人 青灰</span><span class="tag">新媒体1 7人 伍杰森</span><span class="tag">新媒体2 7人 卢文兼</span><span class="tag">拍摄 10人 Jimmy</span></div></div>
+<div class="team-row"><div class="team-name">运营支撑部 33人 · 主管：魏无咎</div><div class="tags"><span class="tag">产品 8人 寒峰</span><span class="tag">SEO1 8人 魏无咎兼</span><span class="tag">SEO2 9人 王刃雪</span><span class="tag">支持 7人 肖舟</span></div></div>
+</div>
+</div>
+
+<div class="dept">
+<div class="dept-hd" onclick="toggleDept(this)">
+<div><div class="dept-name">商务部 · 8人</div><div class="dept-meta">副GM：徐朗</div></div><span class="dept-arr">▾</span>
+</div>
+<div class="dept-body"><div class="tags" style="margin-top:8px"><span class="tag">商务 7人</span><span class="tag">数据 1人 张怀明</span></div></div>
+</div>
+
+<div class="dept">
+<div class="dept-hd" onclick="toggleDept(this)">
+<div><div class="dept-name">职能组 · 10人</div></div><span class="dept-arr">▾</span>
+</div>
+<div class="dept-body"><div class="tags" style="margin-top:8px"><span class="tag">HRBP 5人 李海杨</span><span class="tag">SSC 5人 洛菲</span></div></div>
+</div>
+
+<div class="dept">
+<div class="dept-hd" onclick="toggleDept(this)">
+<div><div class="dept-name">Agent Ops效能先锋营 · 4人</div><div class="dept-meta">AI效能官：陈墨渊</div></div><span class="dept-arr">▾</span>
+</div>
+<div class="dept-body"><div class="tags" style="margin-top:8px"><span class="tag">AI效能官 陈墨渊</span><span class="tag">架构师 张量</span><span class="tag">架构师 林意</span><span class="tag">架构师 面条</span></div></div>
+</div>
+</div>
+
+<div class="section" id="page-wj-prod"><div class="placeholder">无极信息 · 产品总览 待完善</div></div>
+<div class="section" id="page-wj-week"><div class="placeholder">无极信息 · 周度报告 待完善</div></div>
+<div class="section" id="page-wj-month"><div class="placeholder">无极信息 · 月度报告 待完善</div></div>
+<div class="section" id="page-wj-quarter"><div class="placeholder">无极信息 · 季度报告 待完善</div></div>
+<div class="section" id="page-cg-org"><div class="placeholder">吃瓜业务 · 组织架构 待完善</div></div>
+<div class="section" id="page-cg-prod"><div class="placeholder">吃瓜业务 · 产品总览 待完善</div></div>
+<div class="section" id="page-cg-data"><div class="placeholder">吃瓜业务 · 数据统计 待完善</div></div>
+<div class="section" id="page-cg-rep"><div class="placeholder">吃瓜业务 · 报告归档 待完善</div></div>
+<div class="section" id="page-cg-new"><div class="placeholder">吃瓜业务 · 新站推进 待完善</div></div>
+<div class="section" id="page-cg-other"><div class="placeholder">吃瓜业务 · 其他 待完善</div></div>
+<div class="section" id="page-fine"><div class="placeholder">罚款记录 · 罚款明细 待完善</div></div>
+<div class="section" id="page-meet-perf"><div class="placeholder">会议纪要 · 业绩会议 待完善</div></div>
+<div class="section" id="page-meet-week"><div class="placeholder">会议纪要 · 周五例会 待完善</div></div>
+<div class="section" id="page-meet-other"><div class="placeholder">会议纪要 · 其他 待完善</div></div>
+<div class="section" id="page-ap-arc"><div class="placeholder">任命记录 · 报告归档 待完善</div></div>
+<div class="section" id="page-ap-iss"><div class="placeholder">任命记录 · 任命下发 待完善</div></div>
+<div class="section" id="page-ap-rec"><div class="placeholder">任命记录 · 任命记录 待完善</div></div>
+<div class="section" id="page-me-prog"><div class="placeholder">个人中心 · 事项推进 待完善</div></div>
+<div class="section" id="page-me-eval"><div class="placeholder">个人中心 · 管理评估 待完善</div></div>
+<div class="section" id="page-me-rep"><div class="placeholder">个人中心 · 个人报告 待完善</div></div>
+
+</main>
+</div>
+</div>
+
+<script>
+function login(){if(document.getElementById('pwd').value==='mini2228'){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');initHome()}}
+function showPage(id,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const p=document.getElementById('page-'+id);if(p)p.classList.add('active');
+  document.querySelectorAll('.nav-sub').forEach(s=>s.classList.remove('active'));
+  if(el)el.classList.add('active');
+}
+function goHome(){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.getElementById('page-home').classList.add('active');document.querySelectorAll('.nav-sub,.nav-item').forEach(e=>e.classList.remove('active'))}
+function toggleNav(id,el){
+  const s=document.getElementById(id);s.style.display=s.style.display==='block'?'none':'block';
+  el.classList.toggle('active',s.style.display==='block');
+}
+function toggleDept(hd){
+  const b=hd.nextElementSibling,a=hd.querySelector('.dept-arr');
+  b.style.display=b.style.display==='block'?'none':'block';
+  a.style.transform=b.style.display==='block'?'rotate(180deg)':'';
+}
+function todoSwitch(i,el){
+  document.querySelectorAll('.todo-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');
+  document.querySelectorAll('.todo-list').forEach((l,j)=>l.classList.toggle('hidden',j!==i));
+}
+function tick(){const n=new Date();document.getElementById('tb-time').textContent=n.getFullYear()+'/'+(n.getMonth()+1).toString().padStart(2,'0')+'/'+n.getDate().toString().padStart(2,'0')+' '+n.toTimeString().slice(0,8)}
+tick();setInterval(tick,1000);
+document.getElementById('nav-date').textContent=new Date().toLocaleDateString('zh-CN');
+// NAV brand click → home
+document.querySelector('.nav-header').addEventListener('click',goHome);
+document.querySelector('.tb-title').style.cursor='pointer';
+document.querySelector('.tb-title').addEventListener('click',goHome);
+
+let calYear,calMonth;
+const dotDays=[1,5,10,15,20,24,27];
+const heartDates={3:[31],4:[1,2]};
+function buildCal(y,m){
+  calYear=y;calMonth=m;
+  document.getElementById('cal-title').textContent=y+'年'+(m+1)+'月';
+  const first=new Date(y,m,1).getDay()||7;
+  const days=new Date(y,m+1,0).getDate();
+  const today=new Date();
+  const hd=(heartDates[m+1]||[]);
+  let html='';
+  ['一','二','三','四','五','六','日'].forEach(d=>{html+=`<div class="cal-dow">${d}</div>`});
+  for(let i=1;i<first;i++)html+=`<div class="cal-day other"></div>`;
+  for(let d=1;d<=days;d++){
+    const isToday=y===today.getFullYear()&&m===today.getMonth()&&d===today.getDate();
+    const isHeart=hd.includes(d);
+    const hasDot=dotDays.includes(d)&&!isHeart;
+    if(isHeart){
+      html+=`<div class="cal-day" style="cursor:pointer;color:#D6A2AD" title="点击查看待办事项" onclick="showPage('me-prog',null)">❤️</div>`;
+    } else {
+      html+=`<div class="cal-day${isToday?' today':''}">${d}${hasDot&&!isToday?'<div class="cal-dot"></div>':''}</div>`;
+    }
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+}
+function calMove(n){buildCal(calYear,calMonth+n)}
+function mkLine(id,data,color){
+  const ctx=document.getElementById(id).getContext('2d');
+  new Chart(ctx,{type:'line',data:{datasets:[{data,borderColor:color,borderWidth:2,pointRadius:0,fill:true,backgroundColor:color+'22',tension:0.4}],labels:data.map((_,i)=>i)},options:{animation:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}},maintainAspectRatio:false}});
+}
+function initHome(){
+  const n=new Date();
+  document.getElementById('home-date').textContent=n.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  buildCal(n.getFullYear(),n.getMonth());
+  mkLine('chart-wj',[488,512,498,521,476,509,530,488,501,515,478,522,507],'#D6A2AD');
+  mkLine('chart-cg',[14.8,13.0,13.4,13.6,14.3,13.8,13.4,13.4,12.4,12.5,12.6,11.8,14.5],'#ECB8C0');
+}
+</script>
+</body>
+</html>
